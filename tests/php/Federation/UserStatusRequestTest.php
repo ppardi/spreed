@@ -24,6 +24,7 @@ use OCA\Talk\Model\ProxyCacheMessageMapper;
 use OCA\Talk\Notification\FederationChatNotifier;
 use OCA\Talk\Participant;
 use OCA\Talk\Room;
+use OCA\Talk\Service\ConversationUnarchiveService;
 use OCA\Talk\Service\ParticipantService;
 use OCA\Talk\Service\ProxyCacheMessageService;
 use OCA\Talk\Service\RoomService;
@@ -113,6 +114,7 @@ class UserStatusRequestTest extends TestCase {
 			$this->createMock(FederationChatNotifier::class),
 			$this->createMock(UserConverter::class),
 			$this->createMock(ITimeFactory::class),
+			$this->createMock(ConversationUnarchiveService::class),
 			$this->createMock(ICacheFactory::class),
 			$this->statusManager,
 		);
