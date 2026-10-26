@@ -435,6 +435,26 @@ class ParticipantService {
 	}
 
 	/**
+	 * @param list<int> $attendeeIds
+	 */
+	public function unarchiveAttendeesByIds(array $attendeeIds): void {
+		if (empty($attendeeIds)) {
+			return;
+		}
+
+		$update = $this->connection->getQueryBuilder();
+		$update->update('talk_attendees')
+			->set('archived', $update->createNamedParameter(false, IQueryBuilder::PARAM_BOOL))
+			->set('last_attendee_activity', $update->createNamedParameter($this->timeFactory->getTime(), IQueryBuilder::PARAM_INT))
+			->where($update->expr()->in('id', $update->createParameter('ids')));
+
+		foreach (array_chunk($attendeeIds, IQueryBuilder::MAX_IN_PARAMETERS) as $chunk) {
+			$update->setParameter('ids', $chunk, IQueryBuilder::PARAM_INT_ARRAY);
+			$update->executeStatement();
+		}
+	}
+
+	/**
 	 * @param Participant $participant
 	 * @param list<string> $tagIds
 	 */
@@ -608,7 +628,7 @@ class ParticipantService {
 	 * @throws InvalidPasswordException
 	 * @throws UnauthorizedException
 	 */
-	public function joinRoomAsNewGuest(RoomService $roomService, Room $room, string $password, bool $passedPasswordProtection = false, ?Participant $previousParticipant = null, ?string $displayName = null): Participant {
+	public function joinRoomAsNewGuest(RoomService $roomService, Room $room, string $password, bool $passedPasswordProtection = false, ?Participant $previousParticipant = null, ?string $displayName = null, ?string $phoneNumber = null): Participant {
 		$event = new BeforeGuestJoinedRoomEvent($room, $password, $passedPasswordProtection);
 		$this->dispatcher->dispatchTyped($event);
 
@@ -641,6 +661,10 @@ class ParticipantService {
 
 			if ($displayName !== null && $displayName !== '') {
 				$attendee->setDisplayName($displayName);
+			}
+			if ($phoneNumber !== null && $phoneNumber !== '') {
+				$attendee->setPhoneNumber($phoneNumber);
+				$attendee->setActorType(Attendee::ACTOR_PHONES);
 			}
 
 			$this->attendeeMapper->insert($attendee);
@@ -871,8 +895,6 @@ class ParticipantService {
 
 		$lastMessageCache = $this->cacheFactory->createDistributed(CachePrefix::CHAT_LAST_MESSAGE_ID);
 		$lastMessageCache->remove($room->getToken());
-		$unreadCountCache = $this->cacheFactory->createDistributed(CachePrefix::CHAT_UNREAD_COUNT);
-		$unreadCountCache->clear($room->getId() . '-');
 
 		$event = new SystemMessagesMultipleSentEvent($room, $message);
 		$this->dispatcher->dispatchTyped($event);

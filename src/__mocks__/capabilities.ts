@@ -196,6 +196,8 @@ export const mockedCapabilities: Capabilities = {
 				'retention-classified': 3600,
 				'sort-order': CONVERSATION.SORT_ORDER.ACTIVITY,
 				'group-mode': CONVERSATION.GROUP_MODE.NONE,
+				unarchive: CONVERSATION.UNARCHIVE.NEVER,
+				'tags-show-unread': CONVERSATION.TAGS_SHOW_UNREAD.ALWAYS,
 			},
 			federation: {
 				enabled: false,
@@ -250,6 +252,8 @@ export const mockedCapabilities: Capabilities = {
 				'description-length',
 				'sort-order',
 				'group-mode',
+				'unarchive',
+				'tags-show-unread',
 			],
 			federation: [
 				'enabled',

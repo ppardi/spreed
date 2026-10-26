@@ -15,6 +15,7 @@ use OCA\Circles\Events\EditingCircleEvent;
 use OCA\Circles\Events\RemovingCircleMemberEvent;
 use OCA\Files\Event\LoadSidebar;
 use OCA\Files_Sharing\Event\BeforeTemplateRenderedEvent;
+use OCA\Files_Sharing\Event\ShareMountedEvent;
 use OCA\Talk\Activity\Listener as ActivityListener;
 use OCA\Talk\Capabilities;
 use OCA\Talk\Chat\Changelog\Listener as ChangelogListener;
@@ -103,6 +104,7 @@ use OCA\Talk\Listener\NoteToSelfListener;
 use OCA\Talk\Listener\RestrictStartingCalls as RestrictStartingCallsListener;
 use OCA\Talk\Listener\SampleConversationsListener;
 use OCA\Talk\Listener\ThreadListener;
+use OCA\Talk\Listener\UnarchiveConversationListener;
 use OCA\Talk\Listener\UserDeletedListener;
 use OCA\Talk\Maps\MapsPluginLoader;
 use OCA\Talk\Middleware\CanUseTalkMiddleware;
@@ -225,6 +227,8 @@ class Application extends App implements IBootstrap {
 		$context->registerEventListener(SystemMessageSentEvent::class, BotListener::class);
 
 		// Chat listeners
+		$context->registerEventListener(ChatMessageSentEvent::class, UnarchiveConversationListener::class);
+		$context->registerEventListener(SystemMessageSentEvent::class, UnarchiveConversationListener::class);
 		$context->registerEventListener(BeforeRoomsFetchEvent::class, ChangelogListener::class);
 		$context->registerEventListener(RoomDeletedEvent::class, ChatListener::class);
 		$context->registerEventListener(BeforeRoomsFetchEvent::class, NoteToSelfListener::class);
@@ -279,6 +283,7 @@ class Application extends App implements IBootstrap {
 		// Sharing listeners
 		$context->registerEventListener(BeforeShareCreatedEvent::class, ShareListener::class, 1000);
 		$context->registerEventListener(VerifyMountPointEvent::class, ShareListener::class, 1000);
+		$context->registerEventListener(ShareMountedEvent::class, ShareListener::class);
 		$context->registerEventListener(AttendeesRemovedEvent::class, ShareListener::class);
 		$context->registerEventListener(RoomDeletedEvent::class, ShareListener::class);
 		$context->registerEventListener(RoomModifiedEvent::class, ShareListener::class);

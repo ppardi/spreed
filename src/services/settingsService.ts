@@ -133,6 +133,20 @@ async function setConversationsGroupMode(value: string) {
 }
 
 /**
+ * @param value - unarchive mode ('never', 'mention', 'always')
+ */
+async function setConversationsUnarchive(value: string) {
+	return setUserConfig('spreed', 'conversations_unarchive', value)
+}
+
+/**
+ * @param value - tags show unread mode ('never', 'mention', 'always')
+ */
+async function setConversationsTagsShowUnread(value: string) {
+	return setUserConfig('spreed', 'conversations_tags_show_unread', value)
+}
+
+/**
  * @param hasUserAccount
  * @param value
  */
@@ -170,6 +184,8 @@ export {
 	setConversationsGroupMode,
 	setConversationsListStyle,
 	setConversationsSortOrder,
+	setConversationsTagsShowUnread,
+	setConversationsUnarchive,
 	setLiveTranscriptionTargetLanguageId,
 	setPlaySounds,
 	setReadStatusPrivacy,

@@ -33,6 +33,7 @@ use OCA\Talk\Model\ProxyCacheMessageMapper;
 use OCA\Talk\Notification\FederationChatNotifier;
 use OCA\Talk\Participant;
 use OCA\Talk\Room;
+use OCA\Talk\Service\ConversationUnarchiveService;
 use OCA\Talk\Service\ParticipantService;
 use OCA\Talk\Service\ProxyCacheMessageService;
 use OCA\Talk\Service\RoomService;
@@ -94,6 +95,7 @@ class CloudFederationProviderTalk implements ICloudFederationProvider, ISignedCl
 		private readonly FederationChatNotifier $federationChatNotifier,
 		private readonly UserConverter $userConverter,
 		private readonly ITimeFactory $timeFactory,
+		private readonly ConversationUnarchiveService $unarchiveService,
 		ICacheFactory $cacheFactory,
 		private readonly IUserStatusManager $statusManager,
 	) {
@@ -632,6 +634,7 @@ class CloudFederationProviderTalk implements ICloudFederationProvider, ISignedCl
 
 		if ($message instanceof ProxyCacheMessage) {
 			$this->federationChatNotifier->handleChatMessage($room, $participant, $message, $notification);
+			$this->unarchiveService->unarchiveAfterFederatedMessage($room, $participant, $message);
 		} elseif ($editedMessage instanceof ProxyCacheMessage) {
 			// Only on a successful re-sync: the catch above deletes the stale copy and leaves the
 			// new text unknown, which is no basis for a notification.

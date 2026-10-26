@@ -95,27 +95,21 @@
 import { showError, showSuccess, showWarning, TOAST_DEFAULT_TIMEOUT } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { useIsSmallMobile } from '@nextcloud/vue/composables/useIsMobile'
-import { computed, defineAsyncComponent, inject, provide } from 'vue'
+import { computed, inject, provide } from 'vue'
 import IconPin from 'vue-material-design-icons/PinOutline.vue'
 import MessageButtonsBar from './MessageButtonsBar/MessageButtonsBar.vue'
 import MessageForwarder from './MessageButtonsBar/MessageForwarder.vue'
 import ScheduledMessageActions from './MessageButtonsBar/ScheduledMessageActions.vue'
-import ContactCard from './MessagePart/ContactCard.vue'
-import DeckCard from './MessagePart/DeckCard.vue'
-import DefaultParameter from './MessagePart/DefaultParameter.vue'
-import MentionChip from './MessagePart/MentionChip.vue'
 import MessageBody from './MessagePart/MessageBody.vue'
-import PollCard from './MessagePart/PollCard.vue'
 import ReactionsWrapper from './MessagePart/ReactionsWrapper.vue'
 import { useGetThreadId } from '../../../../composables/useGetThreadId.ts'
-import { CONVERSATION, MENTION, MESSAGE, PARTICIPANT, SHARED_ITEM } from '../../../../constants.ts'
+import { CONVERSATION, MESSAGE, PARTICIPANT } from '../../../../constants.ts'
 import { hasTalkFeature } from '../../../../services/CapabilitiesManager.ts'
 import { EventBus } from '../../../../services/EventBus.ts'
 import { useActorStore } from '../../../../stores/actor.ts'
 import { useChatExtrasStore } from '../../../../stores/chatExtras.ts'
-import { isFilePreviewParameter, isTemporaryId, isTemporaryMessage } from '../../../../utils/message.ts'
-
-const LocationCard = defineAsyncComponent(() => import('./MessagePart/LocationCard.vue'))
+import { isTemporaryId, isTemporaryMessage } from '../../../../utils/message.ts'
+import { getRichParameters } from './getRichParameters.ts'
 
 export default {
 	name: 'MessageItem',
@@ -220,52 +214,7 @@ export default {
 		},
 
 		richParameters() {
-			const richParameters = {}
-			Object.keys(this.message.messageParameters).forEach(function(p) {
-				const type = this.message.messageParameters[p].type
-				const mimetype = this.message.messageParameters[p].mimetype
-				if (Object.values(MENTION.TYPE).includes(type)) {
-					richParameters[p] = {
-						component: MentionChip,
-						props: {
-							...this.message.messageParameters[p],
-							token: this.message.token,
-						},
-					}
-				} else if (isFilePreviewParameter(p, this.message.messageParameters[p])) {
-					// File previews are rendered by FilePreviewsWrapper, skip from richParameters
-					return
-				} else if (type === SHARED_ITEM.OBJECT_TYPE.DECK_CARD) {
-					richParameters[p] = {
-						component: DeckCard,
-						props: this.message.messageParameters[p],
-					}
-				} else if (type === SHARED_ITEM.OBJECT_TYPE.LOCATION) {
-					richParameters[p] = {
-						component: LocationCard,
-						props: this.message.messageParameters[p],
-					}
-				} else if (type === SHARED_ITEM.OBJECT_TYPE.POLL && this.message.systemMessage !== MESSAGE.SYSTEM_TYPE.POLL_CLOSED) {
-					const props = { ...this.message.messageParameters[p] }
-					// Add the token to the component props
-					props.token = this.message.token
-					richParameters[p] = {
-						component: PollCard,
-						props,
-					}
-				} else if (mimetype === 'text/vcard') {
-					richParameters[p] = {
-						component: ContactCard,
-						props: this.message.messageParameters[p],
-					}
-				} else {
-					richParameters[p] = {
-						component: DefaultParameter,
-						props: this.message.messageParameters[p],
-					}
-				}
-			}.bind(this))
-			return richParameters
+			return getRichParameters(this.message)
 		},
 
 		showMessageButtonsBar() {
@@ -373,21 +322,17 @@ export default {
 
 		async handleDelete() {
 			this.isDeleting = true
-			try {
-				const statusCode = await this.$store.dispatch('deleteMessage', {
-					token: this.message.token,
-					id: this.message.id,
-					placeholder: t('spreed', 'Deleting message'),
-				})
+			const ids = this.message.combinedMessageIds ?? [this.message.id]
+			const results = await Promise.allSettled(ids.map((id) => this.$store.dispatch('deleteMessage', {
+				token: this.message.token,
+				id,
+				placeholder: t('spreed', 'Deleting message'),
+			})))
+			this.isDeleting = false
 
-				if (statusCode === 202) {
-					showWarning(t('spreed', 'Message deleted successfully, but a bot or Matterbridge is configured and the message might already be distributed to other services'), {
-						timeout: TOAST_DEFAULT_TIMEOUT * 2,
-					})
-				} else if (statusCode === 200) {
-					showSuccess(t('spreed', 'Message deleted successfully'))
-				}
-			} catch (e) {
+			const failure = results.find((result) => result.status === 'rejected')
+			if (failure) {
+				const e = failure.reason
 				if (e?.response?.status === 400) {
 					showError(t('spreed', 'Message could not be deleted because it is too old'))
 				} else if (e?.response?.status === 405) {
@@ -396,11 +341,13 @@ export default {
 					showError(t('spreed', 'An error occurred while deleting the message'))
 					console.error(e)
 				}
-				this.isDeleting = false
-				return
+			} else if (results.some((result) => result.value === 202)) {
+				showWarning(t('spreed', 'Message deleted successfully, but a bot or Matterbridge is configured and the message might already be distributed to other services'), {
+					timeout: TOAST_DEFAULT_TIMEOUT * 2,
+				})
+			} else if (results.every((result) => result.value === 200)) {
+				showSuccess(t('spreed', 'Message deleted successfully'))
 			}
-
-			this.isDeleting = false
 		},
 
 		toggleFollowUpEmojiPicker() {
