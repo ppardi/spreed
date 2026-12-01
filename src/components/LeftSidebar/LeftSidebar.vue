@@ -27,6 +27,8 @@
 							<NcActions
 								v-show="searchText === ''"
 								:variant="isFiltered ? 'secondary' : 'tertiary'"
+								:aria-label="t('spreed', 'Filter, sort and group conversations')"
+								:title="t('spreed', 'Filter, sort and group conversations')"
 								class="filters"
 								:class="{ 'hidden-visually': isSearching }">
 								<template #icon>
@@ -152,6 +154,8 @@
 						<TransitionWrapper name="radial-reveal">
 							<NcActions
 								v-show="searchText === ''"
+								:aria-label="t('spreed', 'Join a conversation or start a new one')"
+								:title="t('spreed', 'Join a conversation or start a new one')"
 								class="actions"
 								:class="{ 'hidden-visually': isSearching }">
 								<template #icon>
@@ -817,8 +821,14 @@ export default {
 
 	beforeMount() {
 		// Restore last fetched conversations from browser storage,
-		// before updated ones come from server
-		this.restoreConversations()
+		// before updated ones come from server.
+		// Without a cache (e.g. storage quota exceeded) fetch once directly,
+		// as a non-leader tab would otherwise never receive the full list
+		this.restoreConversations().then((isRestored) => {
+			if (!isRestored && !this.isCurrentTabLeader) {
+				this.fetchConversations()
+			}
+		})
 
 		requestTabLeadership().then(() => {
 			this.isCurrentTabLeader = true
@@ -1123,10 +1133,12 @@ export default {
 			try {
 				if (await this.$store.dispatch('restoreConversations')) {
 					EventBus.emit('conversations-received', { fromBrowserStorage: true })
+					return true
 				}
 			} catch (error) {
 				console.debug('Error while restoring conversations: ', error)
 			}
+			return false
 		},
 
 		handleConversationsReceived() {

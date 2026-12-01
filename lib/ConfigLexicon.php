@@ -75,10 +75,9 @@ Output format and structure:
 * Use level-2 Markdown headings (`##`).
 * Use the following sections in this exact order:
   1. Purpose
-  2. Place and time
-  3. Participants
-  4. Discussion
-  5. Decisions
+  2. Participants
+  3. Discussion
+  4. Decisions
 * Translate the section names into the language of the source text.
 * Do not keep the section names in English when the source text is in another language.
 
@@ -90,11 +89,6 @@ Rules:
 * Base it on the overall content, even if the purpose is not explicitly stated.
 * Do not introduce information that is not supported by the source.
 * If the overall purpose or context cannot be determined, write: No information.
-
-## Place and time
-
-* Include only explicitly stated information.
-* If no time or place is explicitly stated, write: No information.
 
 ## Participants
 
@@ -155,7 +149,7 @@ PROMPT;
 			new Entry(UserPreference::CHAT_STYLE, ValueType::STRING, UserPreference::CHAT_STYLE_SPLIT),
 			new Entry(SignalingManager::HAS_FEATURE_CHANGED_USERS, ValueType::BOOL, false),
 			new Entry(Config::FEDERATION_PRESENCE_ENABLED, ValueType::BOOL, true, definition: 'Whether this server answers and sends federated user status requests (presence for participants from other servers)'),
-			new Entry(Config::RETENTION_CLASSIFIED_ROOMS, ValueType::INT, 3600, definition: 'Retention period of classified conversations in seconds after a call happened (`0` means no-retention)'),
+			new Entry(Config::RETENTION_CLASSIFIED_ROOMS, ValueType::INT, 604800, definition: 'Retention period of classified conversations in seconds after a call happened (`0` means no-retention)'),
 			new Entry(Config::STUN_SERVERS, ValueType::ARRAY, [Config::DEFAULT_STUN_SERVER], definition: 'List of STUN servers for WebRTC connections', flags: IAppConfig::FLAG_SENSITIVE),
 			new Entry(Config::TURN_SERVERS, ValueType::ARRAY, [], definition: 'List of TURN servers for WebRTC connections', flags: IAppConfig::FLAG_SENSITIVE),
 			new Entry(Config::ALLOWED_GROUPS_TALK, ValueType::ARRAY, [], definition: 'List of group ids that are allowed to use Talk'),
@@ -191,6 +185,7 @@ PROMPT;
 			new Entry(Config::CREATE_SAMPLES, ValueType::BOOL, true, definition: 'Create sample conversations (the content can be overwritten by providing files in a provided `samples_directory` app config)'),
 			new Entry(Config::MATTERBRIDGE_ENABLED, ValueType::BOOL, false, definition: 'Whether the Matterbridge integration is enabled and can be configured'),
 			new Entry(Config::DELETE_ONE_TO_ONE_CONVERSATIONS, ValueType::BOOL, false, definition: 'Whether one-to-one conversations can be left by either participant or should be deleted when one participant leaves'),
+			new Entry(Config::EXPENSIVE_REPAIR_PERFORMED, ValueType::INT, 0, definition: 'Set automatically to track which expensive repair steps were already performed'),
 		];
 	}
 

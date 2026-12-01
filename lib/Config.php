@@ -26,6 +26,7 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
+use SensitiveParameter;
 
 class Config {
 	public const FEDERATION_PRESENCE_ENABLED = 'federation_presence_enabled';
@@ -77,6 +78,7 @@ class Config {
 	public const string CREATE_SAMPLES = 'create_samples';
 	public const string MATTERBRIDGE_ENABLED = 'enable_matterbridge';
 	public const string DELETE_ONE_TO_ONE_CONVERSATIONS = 'delete_one_to_one_conversations';
+	public const string EXPENSIVE_REPAIR_PERFORMED = 'expensive_repair_performed';
 
 	/**
 	 * 1. Call recording, …
@@ -755,7 +757,7 @@ class Config {
 		return $this->config->getAppValue('spreed', 'signaling_token_pubkey_' . strtolower($alg));
 	}
 
-	public function deriveSignalingTokenPublicKey(string $privateKey, string $alg): string {
+	public function deriveSignalingTokenPublicKey(#[SensitiveParameter] string $privateKey, string $alg): string {
 		// Clear any existing (unrelated) OpenSSL errors
 		while (openssl_error_string() !== false);
 
@@ -847,7 +849,7 @@ class Config {
 	 * @param string $ticket
 	 * @return bool
 	 */
-	public function validateSignalingTicket(?string $userId, string $ticket): bool {
+	public function validateSignalingTicket(?string $userId, #[SensitiveParameter] string $ticket): bool {
 		if (empty($userId)) {
 			$secret = $this->config->getAppValue('spreed', 'signaling_ticket_secret');
 		} else {

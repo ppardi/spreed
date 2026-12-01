@@ -40,6 +40,8 @@
 				v-else
 				forceMenu
 				open
+				:aria-label="t('spreed', 'More actions')"
+				:title="t('spreed', 'More actions')"
 				placement="bottom-end"
 				:boundariesElement="boundariesElement"
 				@close="onMenuClose">
@@ -689,7 +691,7 @@ export default {
 				? (this.isSharedFolder
 						? generateUserFolderUrl(this.messageFile.path)
 						: generateUserFileUrl(this.messageFile.path))
-				: generatePublicShareDownloadUrl(this.messageFile.link)
+				: generatePublicShareDownloadUrl(this.messageFile.link, this.messageFile.path) + (this.isSharedFolder ? '?accept=zip' : '')
 		},
 
 		isCurrentGuest() {

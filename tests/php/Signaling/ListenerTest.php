@@ -17,11 +17,13 @@ use OCA\Talk\Events\ChatMessageSentEvent;
 use OCA\Talk\Events\GuestsCleanedUpEvent;
 use OCA\Talk\Events\LobbyModifiedEvent;
 use OCA\Talk\Events\ReactionAddedEvent;
+use OCA\Talk\Events\ReactionRemovedEvent;
 use OCA\Talk\Events\RoomModifiedEvent;
 use OCA\Talk\Events\SystemMessageSentEvent;
 use OCA\Talk\Events\SystemMessagesMultipleSentEvent;
 use OCA\Talk\Federation\Attachments\FederatedFileReference;
 use OCA\Talk\Manager;
+use OCA\Talk\Model\Attendee;
 use OCA\Talk\Model\Message;
 use OCA\Talk\Model\Thread;
 use OCA\Talk\Room;
@@ -456,6 +458,42 @@ class ListenerTest extends TestCase {
 		$this->messageParser->method('createMessage')->willReturn($fileMessage);
 		$this->messageParser->expects($this->once())->method('parseMessage')->with($fileMessage);
 
+		$this->backendNotifier->expects($this->once())
+			->method('sendRoomMessage')
+			->with($room, [
+				'type' => 'chat',
+				'chat' => [
+					'refresh' => true,
+				],
+			]);
+
+		$this->listener->handle($event);
+	}
+
+	public static function dataReactionSentEventWithLobby(): array {
+		return [
+			[ReactionAddedEvent::class],
+			[ReactionRemovedEvent::class],
+		];
+	}
+
+	#[DataProvider('dataReactionSentEventWithLobby')]
+	public function testReactionSentEventWithLobby(string $eventClass): void {
+		$room = $this->createMock(Room::class);
+		$room->method('getLobbyState')->willReturn(Webinary::LOBBY_NON_MODERATORS);
+		$comment = $this->createMock(IComment::class);
+
+		$event = new $eventClass(
+			$room,
+			$comment,
+			Attendee::ACTOR_USERS,
+			'participant1',
+			'Participant 1',
+			'👍',
+		);
+
+		$this->messageParser->expects($this->never())
+			->method('createMessage');
 		$this->backendNotifier->expects($this->once())
 			->method('sendRoomMessage')
 			->with($room, [

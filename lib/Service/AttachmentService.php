@@ -29,6 +29,7 @@ class AttachmentService {
 		$attachment->setActorId($comment->getActorId());
 		$attachment->setMessageId((int)$comment->getId());
 		$attachment->setMessageTime($comment->getCreationDateTime()->getTimestamp());
+		$attachment->setExpireDate($comment->getExpireDate());
 		$attachment->setObjectType($attachmentType);
 		$this->attachmentMapper->insert($attachment);
 	}
@@ -40,6 +41,7 @@ class AttachmentService {
 		$attachment->setActorId($comment->getActorId());
 		$attachment->setMessageId((int)$comment->getId());
 		$attachment->setMessageTime($comment->getCreationDateTime()->getTimestamp());
+		$attachment->setExpireDate($comment->getExpireDate());
 
 		if ($messageType === 'object_shared') {
 			$objectType = $parameters['objectType'] ?? '';
@@ -85,11 +87,19 @@ class AttachmentService {
 		return $this->attachmentMapper->getAttachmentsByType($room->getId(), $objectType, $offset, $limit);
 	}
 
+	public function deleteExpired(\DateTime $dateTime): void {
+		$this->attachmentMapper->deleteExpired($dateTime);
+	}
+
 	public function deleteAttachmentByMessageId(int $messageId): void {
 		$this->attachmentMapper->deleteByMessageId($messageId);
 	}
 
 	public function deleteAttachmentsForRoom(Room $room): void {
 		$this->attachmentMapper->deleteByRoomId($room->getId());
+	}
+
+	public function neutralizeDeletedUser(string $actorType, string $actorId): void {
+		$this->attachmentMapper->neutralizeDeletedUser($actorType, $actorId);
 	}
 }

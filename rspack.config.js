@@ -53,6 +53,7 @@ module.exports = defineConfig((env) => {
 			deck: path.join(__dirname, 'src', 'deck.js'),
 			maps: path.join(__dirname, 'src', 'maps.js'),
 			search: path.join(__dirname, 'src', 'search.js'),
+			reference: path.join(__dirname, 'src', 'integrations', 'reference', 'reference.ts'),
 			icons: path.join(__dirname, 'src', 'icons.css'),
 		},
 
@@ -251,6 +252,8 @@ module.exports = defineConfig((env) => {
 			symlinks: false,
 			fallback: {
 				fs: false,
+				// Isn't used in the browser (libraries 'crypto-js' and '@matrix-org/olm' require it only in Node.js)
+				crypto: false,
 			},
 		},
 
