@@ -1728,4 +1728,42 @@ class RoomService {
 
 		return false;
 	}
+
+	/**
+	 * Whether a calendar event of the user is held in this conversation and
+	 * already lists the email address as attendee. Such a guest receives the
+	 * calendar invitation (with accept/decline and the meeting link), so the
+	 * separate "invited you to conversation" mail would only be a confusing
+	 * duplicate.
+	 */
+	public function hasCalendarInvitation(Room $room, string $userId, string $email): bool {
+		if ($room->getObjectType() === Room::OBJECT_TYPE_EVENT) {
+			return true;
+		}
+
+		$email = strtolower($email);
+		try {
+			$calendars = $this->calendarManager->getCalendarsForPrincipal('principals/users/' . $userId);
+			foreach ($calendars as $calendar) {
+				$searchResult = $calendar->search($room->getToken(), ['LOCATION'], [], 25);
+				foreach ($searchResult as $result) {
+					foreach ($result['objects'] ?? [] as $object) {
+						foreach ($object['ATTENDEE'] ?? [] as $attendee) {
+							$address = strtolower((string)($attendee[0] ?? ''));
+							if (str_starts_with($address, 'mailto:')) {
+								$address = substr($address, 7);
+							}
+							if ($address === $email) {
+								return true;
+							}
+						}
+					}
+				}
+			}
+		} catch (\Throwable) {
+			// When in doubt the guest gets the invitation mail as before
+		}
+
+		return false;
+	}
 }

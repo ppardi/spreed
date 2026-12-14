@@ -732,6 +732,10 @@ class ParticipantService {
 					$this->getParticipantByActor($room, Attendee::ACTOR_EMAILS, $actorId);
 				} catch (ParticipantNotFoundException) {
 					$participant = $this->inviteEmailAddress($room, $actorId, $email);
+					if ($room->getObjectType() === Room::OBJECT_TYPE_EVENT) {
+						// Calendar sends its own invitation for the event
+						continue;
+					}
 					try {
 						$guestManager->sendEmailInvitation($room, $participant);
 					} catch (\InvalidArgumentException) {

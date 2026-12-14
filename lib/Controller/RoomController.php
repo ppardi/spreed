@@ -1785,7 +1785,11 @@ class RoomController extends AEnvironmentAwareOCSController {
 				$this->participantService->getParticipantByActor($this->room, Attendee::ACTOR_EMAILS, $actorId);
 			} catch (ParticipantNotFoundException) {
 				$participant = $this->participantService->inviteEmailAddress($this->room, $actorId, $email);
-				$this->guestManager->sendEmailInvitation($this->room, $participant);
+				// A guest who is attendee of the calendar event already gets the
+				// calendar invitation: no second mail ("Resend invitations" still sends it)
+				if (!$this->roomService->hasCalendarInvitation($this->room, $this->userId ?? '', $email)) {
+					$this->guestManager->sendEmailInvitation($this->room, $participant);
+				}
 			}
 
 			return new DataResponse([]);
